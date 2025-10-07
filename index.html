@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Melody Lanas - Panel de Indicadores</title>
+    <!-- Carga de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Configuración de Tailwind para usar el color de la empresa (un tono de lana) -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'melody-primary': '#a0522d', // Tono Marrón Tierra/Sienna
+                        'melody-light': '#f5deb3', // Tono Blanco Roto/Crema
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Estilos personalizados para la tipografía y el diseño */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f7f7;
+        }
+        .card {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+            transition: transform 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+        }
+        /* Oculta la parte del file upload, ya que la ingesta de archivos Excel es compleja en un solo HTML sin librerías pesadas */
+        .hidden-upload {
+            display: none;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto">
+        <!-- Encabezado del Panel -->
+        <header class="mb-8">
+            <h1 class="text-4xl font-extrabold text-melody-primary">Panel de Indicadores Melody Lanas</h1>
+            <p class="text-xl text-gray-600 mt-1">Control de Gestión y Ventas</p>
+        </header>
+
+        <!-- Contenedor Principal: Dividido en Carga de Datos y Dashboard -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+            <!-- Columna 1: Carga de Datos (Input Manual) -->
+            <section id="data-input" class="lg:col-span-1 bg-white p-6 rounded-xl shadow-lg h-fit sticky top-8">
+                <h2 class="text-2xl font-bold mb-4 text-gray-800 border-b pb-2">1. Carga Manual de Datos</h2>
+                <form id="data-form" class="space-y-4">
+                    
+                    <div>
+                        <label for="fecha" class="block text-sm font-medium text-gray-700">Fecha</label>
+                        <input type="date" id="fecha" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+                    </div>
+
+                    <div>
+                        <label for="kilogramos" class="block text-sm font-medium text-gray-700">Venta Total (kg)</label>
+                        <input type="number" id="kilogramos" required min="0" step="any" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border" placeholder="Ej: 150">
+                    </div>
+                    
+                    <div>
+                        <label for="monto" class="block text-sm font-medium text-gray-700">Monto Total (Moneda)</label>
+                        <input type="number" id="monto" required min="0" step="any" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border" placeholder="Ej: 15618.48">
+                    </div>
+
+                    <div>
+                        <label for="segmento" class="block text-sm font-medium text-gray-700">Unidad de Negocio</label>
+                        <select id="segmento" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+                            <option value="">Seleccione un segmento</option>
+                            <option value="Mayoristas">Mayoristas</option>
+                            <option value="Emprendimiento">Emprendimientos</option>
+                            <option value="Consumidor Final">Consumidor Final</option>
+                            <option value="Industrial">Industrial</option>
+                            <option value="Otros">Otros</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="w-full py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-melody-primary hover:bg-melody-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-melody-primary transition duration-150 ease-in-out">
+                        ➕ Añadir Registro
+                    </button>
+                </form>
+
+                <p class="text-sm text-gray-500 mt-4">
+                    *Nota: Esta versión solo permite la carga manual y guarda los datos en el navegador (localmente).
+                </p>
+
+            </section>
+
+            <!-- Columna 2 & 3: Cuadro de Mando (Dashboard) -->
+            <section id="dashboard" class="lg:col-span-2 space-y-8">
+                <h2 class="text-2xl font-bold text-gray-800">2. Cuadro de Mando (KPIs)</h2>
+                
+                <!-- KPIs de Resultados Financieros y de Volumen -->
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                    
+                    <!-- KPI 1: Venta Total (Moneda) -->
+                    <div class="card bg-white p-5 rounded-xl border-l-4 border-melody-primary">
+                        <p class="text-sm font-medium text-gray-500">Venta Total Acumulada</p>
+                        <p id="kpi-monto-total" class="mt-1 text-3xl font-semibold text-gray-900">0.00</p>
+                        <p class="text-xs text-gray-500 mt-1">($)</p>
+                    </div>
+                    
+                    <!-- KPI 2: Venta Total (kg) -->
+                    <div class="card bg-white p-5 rounded-xl border-l-4 border-melody-primary">
+                        <p class="text-sm font-medium text-gray-500">Volumen Total Acumulado</p>
+                        <p id="kpi-kg-total" class="mt-1 text-3xl font-semibold text-gray-900">0.00</p>
+                        <p class="text-xs text-gray-500 mt-1">(kg)</p>
+                    </div>
+                    
+                    <!-- KPI 3: Evolución Mensual (Vs. mes anterior) -->
+                    <div class="card bg-white p-5 rounded-xl border-l-4 border-melody-primary">
+                        <p class="text-sm font-medium text-gray-500">Evolución de Ventas (Kg)</p>
+                        <p id="kpi-evolucion" class="mt-1 text-3xl font-semibold text-gray-900">0.00%</p>
+                        <p class="text-xs text-gray-500 mt-1">vs. Periodo Anterior</p>
+                    </div>
+
+                     <!-- KPI 4: Diferencia vs. Punto de Equilibrio (Ejemplo) -->
+                    <div class="card bg-white p-5 rounded-xl border-l-4 border-melody-primary">
+                        <p class="text-sm font-medium text-gray-500">Dif. Punto de Equilibrio</p>
+                        <p id="kpi-punto-equilibrio" class="mt-1 text-3xl font-semibold text-gray-900">0.00</p>
+                        <p class="text-xs text-gray-500 mt-1">(Meta mensual: 5,500 $)</p>
+                    </div>
+
+                </div>
+
+                <!-- Gráfico de Distribución por Unidad de Negocio (El que viste en tu Excel) -->
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h3 class="text-xl font-semibold mb-4 text-gray-800">Distribución por Unidad de Negocio (Kg)</h3>
+                    <canvas id="segmentation-chart" width="400" height="200"></canvas>
+                </div>
+                
+                <!-- Historial de Datos Cargados -->
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h3 class="text-xl font-semibold mb-4 text-gray-800">Historial de Registros</h3>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Segmento</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kg</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Monto ($)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="data-table-body" class="bg-white divide-y divide-gray-200">
+                                <!-- Filas de datos se insertarán aquí -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </section>
+
+        </div>
+    </div>
+
+    <!-- Script de Chart.js para gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.js"></script>
+
+    <script>
+        const DATA_STORAGE_KEY = 'melody_dashboard_data';
+        const PUNTO_EQUILIBRIO = 5500; // Valor de ejemplo que pusiste en tu Excel
+
+        let data = [];
+        let segmentationChart;
+
+        // --- FUNCIONES DE UTILIDAD ---
+
+        // Función para cargar los datos almacenados en el navegador (LocalStorage)
+        function loadData() {
+            const storedData = localStorage.getItem(DATA_STORAGE_KEY);
+            if (storedData) {
+                data = JSON.parse(storedData).sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
+            } else {
+                // Datos de ejemplo basados en tu Excel para que el dashboard no esté vacío
+                data = [
+                    { fecha: '2025-01-02', kilogramos: 5312.08, monto: 7465.59, segmento: 'Mayoristas' },
+                    { fecha: '2025-01-03', kilogramos: 8304.94, monto: 11627.46, segmento: 'Mayoristas' },
+                    { fecha: '2025-01-04', kilogramos: 7045.59, monto: 10243.34, segmento: 'Emprendimiento' },
+                    { fecha: '2025-01-05', kilogramos: 15618.48, monto: 18450.99, segmento: 'Consumidor Final' },
+                    { fecha: '2025-01-06', kilogramos: 11984.60, monto: 16220.00, segmento: 'Mayoristas' },
+                ].sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
+            }
+        }
+
+        // Función para guardar los datos en el navegador
+        function saveData() {
+            localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify(data));
+        }
+
+        // Función para formatear el monto a moneda local
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 2 }).format(amount);
+        }
+
+        // --- LÓGICA DEL DASHBOARD ---
+
+        // 1. Calcula los KPIs principales
+        function calculateKPIs() {
+            if (data.length === 0) return { totalMonto: 0, totalKg: 0, evolucion: 0, diferenciaPE: 0, segmentation: {} };
+
+            // Cálculos Totales
+            const totalMonto = data.reduce((sum, item) => sum + item.monto, 0);
+            const totalKg = data.reduce((sum, item) => sum + item.kilogramos, 0);
+
+            // Cálculo del Punto de Equilibrio (usando el total de la muestra)
+            const diferenciaPE = totalMonto - PUNTO_EQUILIBRIO;
+
+            // Cálculo de Evolución (asumiendo que los datos representan períodos diarios/mensuales secuenciales)
+            let evolucion = 0;
+            if (data.length >= 2) {
+                // Para una evolución simple (asumiendo que los últimos dos registros son comparables)
+                const lastKg = data[data.length - 1].kilogramos;
+                const prevKg = data[data.length - 2].kilogramos;
+                
+                if (prevKg > 0) {
+                    evolucion = ((lastKg - prevKg) / prevKg) * 100;
+                }
+            }
+
+            // Cálculo de Segmentación
+            const segmentation = data.reduce((acc, item) => {
+                const segment = item.segmento;
+                acc[segment] = (acc[segment] || 0) + item.kilogramos;
+                return acc;
+            }, {});
+
+            return { totalMonto, totalKg, evolucion, diferenciaPE, segmentation };
+        }
+
+        // 2. Renderiza los KPIs en la UI
+        function renderKPIs(kpis) {
+            document.getElementById('kpi-monto-total').textContent = formatCurrency(kpis.totalMonto);
+            document.getElementById('kpi-kg-total').textContent = kpis.totalKg.toFixed(2) + ' kg';
+            
+            // Evolución con color de tendencia
+            const evolucionElement = document.getElementById('kpi-evolucion');
+            evolucionElement.textContent = kpis.evolucion.toFixed(2) + '%';
+            evolucionElement.className = `mt-1 text-3xl font-semibold ${kpis.evolucion >= 0 ? 'text-green-600' : 'text-red-600'}`;
+
+            // Diferencia PE con color
+            const peElement = document.getElementById('kpi-punto-equilibrio');
+            peElement.textContent = formatCurrency(kpis.diferenciaPE);
+            peElement.className = `mt-1 text-3xl font-semibold ${kpis.diferenciaPE >= 0 ? 'text-green-600' : 'text-red-600'}`;
+        }
+
+        // 3. Renderiza la tabla de historial
+        function renderTable() {
+            const tableBody = document.getElementById('data-table-body');
+            tableBody.innerHTML = ''; // Limpiar
+
+            data.forEach(item => {
+                const row = tableBody.insertRow();
+                row.className = 'hover:bg-gray-100 transition duration-100';
+                
+                row.insertCell().textContent = item.fecha;
+                row.insertCell().textContent = item.segmento;
+                row.insertCell().textContent = item.kilogramos.toFixed(2);
+                row.insertCell().textContent = formatCurrency(item.monto);
+            });
+        }
+
+        // 4. Renderiza el gráfico de segmentación (Usando Chart.js)
+        function renderChart(segmentationData) {
+            if (segmentationChart) {
+                segmentationChart.destroy(); // Destruir instancia anterior si existe
+            }
+            
+            const segmentNames = Object.keys(segmentationData);
+            const segmentValues = Object.values(segmentationData);
+            
+            const ctx = document.getElementById('segmentation-chart').getContext('2d');
+            
+            segmentationChart = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: segmentNames,
+                    datasets: [{
+                        data: segmentValues,
+                        backgroundColor: [
+                            '#a0522d', // Melody Primary
+                            '#d2b48c', // Tan
+                            '#cd853f', // Peru
+                            '#f4a460', // SandyBrown
+                            '#bc8f8f'  // RosyBrown
+                        ],
+                        hoverOffset: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const value = context.parsed;
+                                    const percentage = ((value / total) * 100).toFixed(1) + '%';
+                                    return `${context.label}: ${value.toFixed(2)} kg (${percentage})`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 5. Función principal para actualizar todo
+        function updateDashboard() {
+            const kpis = calculateKPIs();
+            renderKPIs(kpis);
+            renderTable();
+            renderChart(kpis.segmentation);
+        }
+
+        // --- MANEJO DE EVENTOS ---
+
+        // Manejo del envío del formulario de datos
+        document.getElementById('data-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const newEntry = {
+                fecha: document.getElementById('fecha').value,
+                kilogramos: parseFloat(document.getElementById('kilogramos').value),
+                monto: parseFloat(document.getElementById('monto').value),
+                segmento: document.getElementById('segmento').value
+            };
+            
+            // Añadir el nuevo dato y ordenar
+            data.push(newEntry);
+            data.sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
+
+            saveData(); // Guardar
+            updateDashboard(); // Actualizar el panel
+
+            // Limpiar formulario (excepto la fecha)
+            document.getElementById('kilogramos').value = '';
+            document.getElementById('monto').value = '';
+            document.getElementById('segmento').value = '';
+        });
+
+        // --- INICIALIZACIÓN ---
+        window.onload = function() {
+            loadData();
+            updateDashboard();
+        };
+
+    </script>
+</body>
+</html>
